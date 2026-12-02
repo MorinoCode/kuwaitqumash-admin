@@ -14,7 +14,7 @@ function resolveApiBaseUrl() {
       if (envUrl && (envUrl.includes("localhost") || envUrl.includes("127.0.0.1"))) {
         return envUrl;
       }
-      return "http://localhost:5001";
+      return "http://localhost:4000";
     }
 
     const envUrl = import.meta.env.VITE_API_URL;
@@ -26,7 +26,7 @@ function resolveApiBaseUrl() {
 
   return (
     import.meta.env.VITE_API_URL ||
-    (import.meta.env.PROD ? "https://152.70.24.75.nip.io" : "http://localhost:5001")
+    (import.meta.env.PROD ? "https://152.70.24.75.nip.io" : "http://localhost:4000")
   );
 }
 
