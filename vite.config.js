@@ -7,6 +7,9 @@ export default defineConfig({
     host: true,
     port: 5174,
     strictPort: false,
+    proxy: {
+      '/api': { target: 'http://localhost:4100', changeOrigin: true },
+    },
   },
   test: {
     environment: 'jsdom',
