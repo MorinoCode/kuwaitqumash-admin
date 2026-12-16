@@ -1,8 +1,21 @@
 import axios from "axios";
 
-function resolveApiBaseUrl() {
-  if (typeof window !== "undefined" && window.location) {
-    const hostname = window.location.hostname;
+const MISSING_API_URL_ERROR =
+  "[config] VITE_API_URL is required in non-local/production environments. Refusing to fall back to a raw IP.";
+
+export function resolveApiBaseUrl(overrides = {}) {
+  const envUrl =
+    overrides.envUrl !== undefined ? overrides.envUrl : import.meta.env.VITE_API_URL;
+  const isProd =
+    overrides.isProd !== undefined ? overrides.isProd : Boolean(import.meta.env.PROD);
+  const hasWindow =
+    overrides.hasWindow !== undefined
+      ? overrides.hasWindow
+      : typeof window !== "undefined" && Boolean(window.location);
+
+  if (hasWindow) {
+    const hostname =
+      overrides.hostname !== undefined ? overrides.hostname : window.location.hostname;
     const isLocal =
       hostname === "localhost" ||
       hostname === "127.0.0.1" ||
@@ -10,24 +23,27 @@ function resolveApiBaseUrl() {
       hostname.endsWith(".local");
 
     if (isLocal) {
-      const envUrl = import.meta.env.VITE_API_URL;
       if (envUrl && (envUrl.includes("localhost") || envUrl.includes("127.0.0.1"))) {
         return envUrl;
       }
       return "http://localhost:4100";
     }
 
-    const envUrl = import.meta.env.VITE_API_URL;
     if (envUrl && !envUrl.includes("localhost") && !envUrl.includes("127.0.0.1")) {
       return envUrl;
     }
-    return "https://152.70.24.75.nip.io";
+    console.error(MISSING_API_URL_ERROR);
+    throw new Error(MISSING_API_URL_ERROR);
   }
 
-  return (
-    import.meta.env.VITE_API_URL ||
-    (import.meta.env.PROD ? "https://152.70.24.75.nip.io" : "http://localhost:4100")
-  );
+  if (envUrl) {
+    return envUrl;
+  }
+  if (isProd) {
+    console.error(MISSING_API_URL_ERROR);
+    throw new Error(MISSING_API_URL_ERROR);
+  }
+  return "http://localhost:4100";
 }
 
 const rawApiUrl = resolveApiBaseUrl();
