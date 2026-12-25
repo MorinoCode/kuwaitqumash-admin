@@ -16,6 +16,7 @@ export default function TenantDetailPage() {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [tabError, setTabError] = useState("");
   const [branchModal, setBranchModal] = useState(null);
   const [branchForm, setBranchForm] = useState({
     name: "",
@@ -29,7 +30,7 @@ export default function TenantDetailPage() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
     let pwd = "";
     for (let i = 0; i < 10; i++) {
-      pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+      pwd += chars.charAt(crypto.getRandomValues(new Uint32Array(1))[0] % chars.length);
     }
     return pwd;
   };
@@ -47,33 +48,27 @@ export default function TenantDetailPage() {
   }, [id]);
 
   useEffect(() => {
-    if (!tenant) return;
-    if (tab === "branches") {
-      api
-        .get(`/tenants/${id}/branches`)
-        .then((res) => setBranches(res.data?.data ?? []))
-        .catch(() => setBranches([]));
-    } else if (tab === "users") {
-      api
-        .get(`/tenants/${id}/users`)
-        .then((res) => setUsers(res.data?.data ?? []))
-        .catch(() => setUsers([]));
-    } else if (tab === "inventory") {
-      api
-        .get(`/tenants/${id}/inventory?limit=100`)
-        .then((res) => setInventory(res.data?.data ?? []))
-        .catch(() => setInventory([]));
-    } else if (tab === "invoices") {
-      api
-        .get(`/tenants/${id}/invoices?limit=50`)
-        .then((res) => setInvoices(res.data?.data ?? []))
-        .catch(() => setInvoices([]));
-    } else if (tab === "customers") {
-      api
-        .get(`/tenants/${id}/customers?limit=100`)
-        .then((res) => setCustomers(res.data?.data ?? []))
-        .catch(() => setCustomers([]));
-    }
+    if (!tenant) return undefined;
+    const [path, setRows] = {
+      branches: ["branches", setBranches],
+      users: ["users", setUsers],
+      inventory: ["inventory?limit=100", setInventory],
+      invoices: ["invoices?limit=50", setInvoices],
+      customers: ["customers?limit=100", setCustomers],
+    }[tab];
+    let isCurrent = true;
+    setTabError("");
+    api
+      .get(`/tenants/${id}/${path}`)
+      .then((res) => isCurrent && setRows(res.data?.data ?? []))
+      .catch((err) => {
+        if (isCurrent) {
+          setTabError(err.response?.data?.message || `Failed to load ${tab}.`);
+        }
+      });
+    return () => {
+      isCurrent = false;
+    };
   }, [tenant, id, tab]);
 
   const openAddBranch = () => {
@@ -96,7 +91,8 @@ export default function TenantDetailPage() {
       if (branchModal === "add") {
         await api.post(`/tenants/${id}/branches`, branchForm);
       } else {
-        await api.put(`/tenants/${id}/branches/${branchForm.id}`, branchForm);
+        const { id: branchId, ...changes } = branchForm;
+        await api.put(`/tenants/${id}/branches/${branchId}`, changes);
       }
       setBranchModal(null);
       api
@@ -200,7 +196,12 @@ export default function TenantDetailPage() {
         ))}
       </div>
       <div className="tenant-detail__content">
-        {tab === "branches" && (
+        {tabError && (
+          <p className="tenants-modal__error" role="alert">
+            {tabError}
+          </p>
+        )}
+        {!tabError && tab === "branches" && (
           <div>
             <button
               type="button"
@@ -252,7 +253,7 @@ export default function TenantDetailPage() {
             </table>
           </div>
         )}
-        {tab === "users" && (
+        {!tabError && tab === "users" && (
           <div className="tenant-detail__table-wrap">
             <table className="tenant-detail__table">
               <thead>
@@ -311,7 +312,7 @@ export default function TenantDetailPage() {
             {users.length === 0 && <p>No users found for this store.</p>}
           </div>
         )}
-        {tab === "inventory" && (
+        {!tabError && tab === "inventory" && (
           <div className="tenant-detail__table-wrap">
             <table className="tenant-detail__table">
               <thead>
@@ -342,7 +343,7 @@ export default function TenantDetailPage() {
             {inventory.length === 0 && <p>No inventory items.</p>}
           </div>
         )}
-        {tab === "invoices" && (
+        {!tabError && tab === "invoices" && (
           <div className="tenant-detail__table-wrap">
             <table className="tenant-detail__table">
               <thead>
@@ -373,7 +374,7 @@ export default function TenantDetailPage() {
             {invoices.length === 0 && <p>No invoices.</p>}
           </div>
         )}
-        {tab === "customers" && (
+        {!tabError && tab === "customers" && (
           <div className="tenant-detail__table-wrap">
             <table className="tenant-detail__table">
               <thead>
