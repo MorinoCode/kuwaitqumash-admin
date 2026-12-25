@@ -27,15 +27,23 @@ export function AuthProvider({ children }) {
 
   const login = useCallback((token) => {
     localStorage.setItem("admin_token", token);
-    return api.get("/me").then((res) => {
-      setUser(res.data?.data ?? null);
-    });
+    return api
+      .get("/me")
+      .then((res) => {
+        setUser(res.data?.data ?? null);
+      })
+      .catch((err) => {
+        localStorage.removeItem("admin_token");
+        throw err;
+      });
   }, []);
 
   const logout = useCallback(() => {
+    // The request is built after the token is gone, so it has to carry it itself.
+    const headers = { Authorization: `Bearer ${localStorage.getItem("admin_token")}` };
     localStorage.removeItem("admin_token");
     setUser(null);
-    api.post("/logout").catch(() => {});
+    api.post("/logout", undefined, { headers }).catch(() => {});
   }, []);
 
   const contextValue = useMemo(

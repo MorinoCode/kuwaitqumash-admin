@@ -19,10 +19,9 @@ export default function LoginPage() {
     try {
       const res = await api.post("/login", { email, password });
       const token = res.data?.data?.token;
-      if (token) {
-        await login(token);
-        navigate("/", { replace: true });
-      }
+      if (!token) throw new Error("Login answered without a token");
+      await login(token);
+      navigate("/", { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || "Login failed.");
     } finally {
