@@ -19,13 +19,14 @@ export default function TenantsPage() {
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [listError, setListError] = useState("");
   const [pwdModal, setPwdModal] = useState(null);
 
   const generateRandomPassword = () => {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
     let pwd = "";
     for (let i = 0; i < 10; i++) {
-      pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+      pwd += chars.charAt(crypto.getRandomValues(new Uint32Array(1))[0] % chars.length);
     }
     return pwd;
   };
@@ -72,12 +73,15 @@ export default function TenantsPage() {
 
   const load = () => {
     setLoading(true);
+    setListError("");
     api
       .get("/tenants")
       .then((res) => {
         setTenants(res.data?.data ?? []);
       })
-      .catch(() => setTenants([]))
+      .catch((err) =>
+        setListError(err.response?.data?.message || "Failed to load tenants."),
+      )
       .finally(() => setLoading(false));
   };
 
@@ -108,7 +112,8 @@ export default function TenantsPage() {
   const getDefaultExpiryDate = () => {
     const d = new Date();
     d.setFullYear(d.getFullYear() + 1);
-    return d.toISOString().split("T")[0];
+    // en-CA prints YYYY-MM-DD in local time; toISOString() would give the UTC day.
+    return d.toLocaleDateString("en-CA");
   };
 
   const openAdd = () => {
@@ -224,6 +229,10 @@ export default function TenantsPage() {
       </div>
       {loading ? (
         <p>Loading...</p>
+      ) : listError ? (
+        <p className="tenants-modal__error" role="alert">
+          {listError}
+        </p>
       ) : (
         <div className="tenants-table-wrap">
           <table className="tenants-table">
